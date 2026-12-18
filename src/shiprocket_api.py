@@ -1,32 +1,44 @@
 import requests
 import os
 from dotenv import load_dotenv
+from dotenv import load_dotenv
 
 load_dotenv()
 
 
-# Authentication
+# 1. Authentication
 def get_token():
+
+    email = os.getenv("SHIPROCKET_EMAIL")
+    password = os.getenv("SHIPROCKET_PASSWORD")
+
+    if not email or not password:
+        raise ValueError("Shiprocket credentials are missing")
 
     response = requests.post(
         "https://apiv2.shiprocket.in/v1/external/auth/login",
         json={
-            "email": os.getenv("SHIPROCKET_EMAIL"),
-            "password": os.getenv("SHIPROCKET_PASSWORD")
+            "email": email,
+            "password": password
         },
         timeout=30
     )
 
     response.raise_for_status()
+
     return response.json()["token"]
 
 
-# Fetch live courier partners
+# 2. Fetch live courier partners
 def get_couriers(pickup, delivery, weight, cod):
+
+    token = get_token()
 
     response = requests.get(
         "https://apiv2.shiprocket.in/v1/external/courier/serviceability/",
-        headers={"Authorization": f"Bearer {get_token()}"},
+        headers={
+            "Authorization": f"Bearer {token}"
+        },
         params={
             "pickup_postcode": pickup,
             "delivery_postcode": delivery,
@@ -36,9 +48,10 @@ def get_couriers(pickup, delivery, weight, cod):
         timeout=30
     )
 
+    response.raise_for_status()
+
     result = response.json()
 
-    if not response.ok or not result.get("data"):
-        raise ValueError(result.get("message", "No courier data available"))
-
-    return result["data"].get("available_courier_companies", [])
+    return result.get("data", {}).get(
+        "available_courier_companies", []
+    )
