@@ -1,11 +1,17 @@
 import pandas as pd
 import joblib
+from pathlib import Path
+
+# Load saved models
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 model = joblib.load(
-    "courier_delivery_prediction_model.pkl"
+    BASE_DIR / "models" / "courier_delivery_prediction_model.pkl"
 )
 
-model_features = joblib.load("model_features.pkl")
+model_features = joblib.load(
+    BASE_DIR / "models" / "model_features.pkl"
+)
 
 
 def predict_delivery(
@@ -30,10 +36,7 @@ def predict_delivery(
         "shipping_cost": [cost]
     })
 
-    encoded = pd.get_dummies(
-        shipment,
-        dtype=int
-    )
+    encoded = pd.get_dummies(shipment, dtype=int)
 
     # Check for categories not seen during training
     unknown = set(encoded.columns) - set(model_features)

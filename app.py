@@ -1,11 +1,10 @@
-
 import streamlit as st
 import pandas as pd
 
-from shiprocket_api import get_couriers
-from prediction import predict_delivery
-from recommendation import recommend_couriers
-from ai_assistant import generate_insights
+from src.shiprocket_api import get_couriers
+from src.prediction import predict_delivery
+from src.recommendation import recommend_couriers
+from src.ai_assistant import generate_insights
 
 
 # Step 1: Page Configuration
