@@ -1,12 +1,13 @@
 import requests
 import os
-from dotenv import load_dotenv
+import streamlit as st
 from dotenv import load_dotenv
 
 load_dotenv()
 
 
 # 1. Authentication
+@st.cache_data(ttl=3600, show_spinner=False)
 def get_token():
 
     email = os.getenv("SHIPROCKET_EMAIL")
@@ -24,9 +25,23 @@ def get_token():
         timeout=30
     )
 
+    if response.status_code == 403:
+        raise ValueError(
+            "Shiprocket access forbidden. Check API user credentials "
+            "and access permissions."
+        )
+
+    if response.status_code == 401:
+        raise ValueError("Invalid Shiprocket email or password")
+
     response.raise_for_status()
 
-    return response.json()["token"]
+    token = response.json().get("token")
+
+    if not token:
+        raise ValueError("Shiprocket authentication token not received")
+
+    return token
 
 
 # 2. Fetch live courier partners
@@ -51,7 +66,6 @@ def get_couriers(pickup, delivery, weight, cod):
     response.raise_for_status()
 
     result = response.json()
+    data = result.get("data") or {}
 
-    return result.get("data", {}).get(
-        "available_courier_companies", []
-    )
+    return data.get("available_courier_companies", [])
